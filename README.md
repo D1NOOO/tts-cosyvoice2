@@ -4,8 +4,6 @@
 [![GitHub forks](https://img.shields.io/github/forks/D1NOOO/tts-cosyvoice2.svg?style=social&label=Forks)](https://github.com/D1NOOO/tts-cosyvoice2/network/members)
 [![GitHub issues](https://img.shields.io/github/issues/D1NOOO/tts-cosyvoice2.svg)](https://github.com/D1NOOO/tts-cosyvoice2/issues)
 [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/D1NOOO/tts-cosyvoice2/blob/main/LICENSE)
-[![Build Status](https://img.shields.io/travis/D1NOOO/tts-cosyvoice2.svg?branch=main)](https://travis-ci.com/D1NOOO/tts-cosyvoice2)
-[![Docker Pulls](https://img.shields.io/docker/pulls/d1nooo/tts-cosyvoice2.svg)](https://hub.docker.com/r/d1nooo/tts-cosyvoice2)
 
 A production-ready, open-source Text-to-Speech (TTS) application with Vue.js frontend and Spring Boot backend, integrating with SiliconFlow's state-of-the-art TTS API.
 
