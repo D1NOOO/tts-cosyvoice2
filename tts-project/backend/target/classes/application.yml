@@ -1,0 +1,48 @@
+server:
+  port: ${SERVER_PORT:7790}
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain,application/javascript,text/css
+
+spring:
+  application:
+    name: tts-backend
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+# Management and actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+      base-path: /api/actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+  health:
+    defaults:
+      enabled: true
+
+# Logging configuration
+logging:
+  level:
+    root: INFO
+    com.example.tts: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# TTS service configuration
+tts:
+  api:
+    base-url: ${TTS_API_BASE_URL:https://api.siliconflow.cn/v1}
+    auth-token: #{systemProperties['TTS_API_AUTH_TOKEN']}
+  http-client:
+    connect-timeout: 30
+    read-timeout: 60
+    write-timeout: 30
+    max-idle-connections: 10
+    keep-alive-duration: 300

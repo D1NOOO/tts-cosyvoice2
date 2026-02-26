@@ -1,0 +1,82 @@
+services:
+  backend:
+    build:
+      context: ./tts-project/backend
+      dockerfile: Dockerfile
+      network: host
+      args:
+        - HTTP_PROXY=${HTTP_PROXY}
+        - HTTPS_PROXY=${HTTPS_PROXY}
+        - NO_PROXY=${NO_PROXY}
+    container_name: tts-backend
+    ports:
+      - "7790:7790"
+    env_file:
+      - .env
+    environment:
+      - TTS_API_AUTH_TOKEN=${TTS_API_AUTH_TOKEN}
+      - SERVER_PORT=7790
+    restart: unless-stopped
+    networks:
+      - tts-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:7790/api/tts/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    volumes:
+      - backend-logs:/app/logs
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+  frontend:
+    build:
+      context: ./tts-project/frontend
+      dockerfile: Dockerfile
+      network: host
+      args:
+        - HTTP_PROXY=${HTTP_PROXY}
+        - HTTPS_PROXY=${HTTPS_PROXY}
+        - NO_PROXY=${NO_PROXY}
+        - NPM_REGISTRY=${NPM_REGISTRY}
+    container_name: tts-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - tts-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+networks:
+  tts-network:
+    driver: bridge
+
+volumes:
+  backend-logs:
