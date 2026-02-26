@@ -11,4 +11,5 @@ target/
 *.tfstate
 *.tfstate.*
 .terraform.lock.hcl
+.claude/
  
