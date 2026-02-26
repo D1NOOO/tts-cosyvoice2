@@ -210,9 +210,9 @@ TTS（文本到语音）项目的综合路线图，概述短期、中期和长�
 
 如需支持，请：
 1. 检查 [文档](README.md)
-2. 搜索 [问题](https://github.com/your-username/tts-project/issues)
-3. 加入我们的 [讨论](https://github.com/your-username/tts-project/discussions)
-4. 提交 [错误报告](https://github.com/your-username/tts-project/issues/new)
+2. 搜索 [问题](https://github.com/D1NOOO/tts-cosyvoice2/issues)
+3. 加入我们的 [讨论](https://github.com/D1NOOO/tts-cosyvoice2/discussions)
+4. 提交 [错误报告](https://github.com/D1NOOO/tts-cosyvoice2/issues/new)
 
 ---
 

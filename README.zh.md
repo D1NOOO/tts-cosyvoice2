@@ -1,11 +1,9 @@
 # TTS 项目
 
-[![GitHub 星标](https://img.shields.io/github/stars/your-username/tts-project.svg?style=social&label=Stars)](https://github.com/your-username/tts-project/stargazers)
-[![GitHub 分支](https://img.shields.io/github/forks/your-username/tts-project.svg?style=social&label=Forks)](https://github.com/your-username/tts-project/network/members)
-[![GitHub 问题](https://img.shields.io/github/issues/your-username/tts-project.svg)](https://github.com/your-username/tts-project/issues)
-[![GitHub 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/your-username/tts-project/blob/main/LICENSE)
-[![构建状态](https://img.shields.io/travis/your-username/tts-project.svg?branch=main)](https://travis-ci.com/your-username/tts-project)
-[![Docker 拉取](https://img.shields.io/docker/pulls/your-username/tts-project.svg)](https://hub.docker.com/r/your-username/tts-project)
+[![GitHub 星标](https://img.shields.io/github/stars/D1NOOO/tts-cosyvoice2.svg?style=social&label=Stars)](https://github.com/D1NOOO/tts-cosyvoice2/stargazers)
+[![GitHub 分支](https://img.shields.io/github/forks/D1NOOO/tts-cosyvoice2.svg?style=social&label=Forks)](https://github.com/D1NOOO/tts-cosyvoice2/network/members)
+[![GitHub 问题](https://img.shields.io/github/issues/D1NOOO/tts-cosyvoice2.svg)](https://github.com/D1NOOO/tts-cosyvoice2/issues)
+[![GitHub 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/D1NOOO/tts-cosyvoice2/blob/main/LICENSE)
 
 一个生产级别的开源文本转语音（TTS）应用，使用 Vue.js 前端和 Spring Boot 后端，集成了 SiliconFlow 的先进 TTS API。
 

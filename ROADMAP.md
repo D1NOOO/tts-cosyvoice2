@@ -210,9 +210,9 @@ We welcome contributions from the community! Please see our [Contribution Guide]
 
 For support, please:
 1. Check the [Documentation](README.md)
-2. Search the [Issues](https://github.com/your-username/tts-project/issues)
-3. Join our [Discussions](https://github.com/your-username/tts-project/discussions)
-4. Submit a [Bug Report](https://github.com/your-username/tts-project/issues/new)
+2. Search the [Issues](https://github.com/D1NOOO/tts-cosyvoice2/issues)
+3. Join our [Discussions](https://github.com/D1NOOO/tts-cosyvoice2/discussions)
+4. Submit a [Bug Report](https://github.com/D1NOOO/tts-cosyvoice2/issues/new)
 
 ---
 
