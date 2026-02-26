@@ -11,20 +11,43 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
+  # Redis configuration for distributed rate limiting
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
 
 # Management and actuator endpoints
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
       base-path: /api/actuator
   endpoint:
     health:
       show-details: when-authorized
+    metrics:
+      enabled: true
   health:
     defaults:
       enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+      environment: ${spring.profiles.active:default}
 
 # Logging configuration
 logging:
@@ -40,9 +63,34 @@ tts:
   api:
     base-url: ${TTS_API_BASE_URL:https://api.siliconflow.cn/v1}
     auth-token: #{systemProperties['TTS_API_AUTH_TOKEN']}
+    version: v1
+    default-model: FunAudioLLM/CosyVoice2-0.5B
   http-client:
     connect-timeout: 30
     read-timeout: 60
     write-timeout: 30
     max-idle-connections: 10
     keep-alive-duration: 300
+  rate-limit:
+    enabled: true
+    requests-per-minute: 100
+    window-seconds: 60
+  supported-models:
+    - id: FunAudioLLM/CosyVoice2-0.5B
+      name: CosyVoice2-0.5B
+      type: tts
+      supported-formats:
+        - mp3
+        - wav
+        - opus
+        - pcm
+      sample-rates:
+        - 8000
+        - 16000
+        - 24000
+        - 32000
+        - 44100
+        - 48000
+      speed-range:
+        min: 0.25
+        max: 4.0

@@ -1,6 +1,42 @@
 # TTS Project
 
-A full-stack Text-to-Speech (TTS) application with Vue.js frontend and Spring Boot backend, integrating with SiliconFlow's TTS API.
+[![GitHub stars](https://img.shields.io/github/stars/your-username/tts-project.svg?style=social&label=Stars)](https://github.com/your-username/tts-project/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/your-username/tts-project.svg?style=social&label=Forks)](https://github.com/your-username/tts-project/network/members)
+[![GitHub issues](https://img.shields.io/github/issues/your-username/tts-project.svg)](https://github.com/your-username/tts-project/issues)
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/your-username/tts-project/blob/main/LICENSE)
+[![Build Status](https://img.shields.io/travis/your-username/tts-project.svg?branch=main)](https://travis-ci.com/your-username/tts-project)
+[![Docker Pulls](https://img.shields.io/docker/pulls/your-username/tts-project.svg)](https://hub.docker.com/r/your-username/tts-project)
+
+A production-ready, open-source Text-to-Speech (TTS) application with Vue.js frontend and Spring Boot backend, integrating with SiliconFlow's state-of-the-art TTS API.
+
+**中文版本：** [README.zh.md](README.zh.md)
+
+## 🚀 Features
+
+- **🎙️ High-Quality Speech Synthesis**: Convert text to natural-sounding speech using advanced TTS models
+- **🎵 Multiple Audio Formats**: Support for MP3, WAV, OPUS, and PCM audio formats
+- **🔊 Customizable Voice Parameters**: Adjust speed, gain, sample rate, and other voice characteristics
+- **📤 Voice Upload & Management**: Upload custom voice samples for personalized TTS experiences
+- **🎨 Modern UI**: Clean and intuitive web interface built with Vue.js 3 and Vite
+- **🐳 Docker Support**: Easy deployment with Docker and Docker Compose
+- **📊 Comprehensive Monitoring**: Prometheus + Grafana integration for real-time metrics and analytics
+- **🚀 Production Ready**: Health checks, logging, error handling, and security features
+- **🔒 OpenAI Compatible API**: Standard API endpoint compatible with OpenAI TTS format
+- **⚡ Real-time Performance**: Optimized for speed and low latency
+
+## 📋 Roadmap
+
+Check out our [detailed roadmap](ROADMAP.md) for future development plans.
+**中文版本：** [ROADMAP.zh.md](ROADMAP.zh.md)
+
+**Current Status**: Phase 1 (Basic Features & Stability) - Completed
+
+**Key Milestones**:
+- [x] Core TTS functionality
+- [x] Voice management (upload/delete/list)
+- [x] Docker deployment
+- [x] Prometheus + Grafana integration
+- [ ] Advanced features (Phase 2 - Q1 2024)
 
 ## ✨ Features
 

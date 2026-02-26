@@ -1,9 +1,6 @@
 package com.example.tts.service;
 
-import com.example.tts.dto.DeleteVoiceRequest;
-import com.example.tts.dto.TtsGetRequest;
-import com.example.tts.dto.TtsRequest;
-import com.example.tts.dto.VoiceListResponse;
+import com.example.tts.dto.*;
 import com.example.tts.exception.TtsApiException;
 import com.example.tts.exception.TtsException;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -15,6 +12,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class TtsService {
@@ -265,5 +265,119 @@ public class TtsService {
                     request.getInput(), request.getVoice(), e);
             throw new TtsException("生成语音请求失败: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Generate speech from text (Standard API format)
+     * Compatible with OpenAI TTS API format
+     */
+    public byte[] generateSpeechStandard(StandardTtsRequest request) {
+        if (request.getInput() == null || request.getInput().trim().isEmpty()) {
+            throw new IllegalArgumentException("输入文本不能为空");
+        }
+
+        String url = baseUrl + "/audio/speech";
+
+        // Convert StandardTtsRequest to internal TtsRequest format
+        TtsRequest internalRequest = new TtsRequest();
+        internalRequest.setModel(request.getModel());
+        internalRequest.setInput(request.getInput());
+        internalRequest.setVoice(request.getVoice());
+        internalRequest.setResponseFormat(request.getResponseFormat());
+        internalRequest.setSampleRate(request.getSampleRate());
+        internalRequest.setSpeed(request.getSpeed());
+        internalRequest.setStream(request.getStream());
+        internalRequest.setGain(0.0); // Default gain value
+
+        String jsonBody;
+        try {
+            jsonBody = objectMapper.writeValueAsString(internalRequest);
+        } catch (JsonProcessingException e) {
+            logger.error("序列化TTS请求失败", e);
+            throw new TtsException("序列化TTS请求失败: " + e.getMessage(), e);
+        }
+
+        RequestBody requestBody = RequestBody.create(jsonBody, MediaType.parse("application/json"));
+
+        Request httpRequest = new Request.Builder()
+                .url(url)
+                .post(requestBody)
+                .addHeader("Authorization", "Bearer " + authToken)
+                .addHeader("Content-Type", "application/json")
+                .build();
+
+        try (Response response = httpClient.newCall(httpRequest).execute()) {
+            if (!response.isSuccessful()) {
+                String responseBody = response.body() != null ? response.body().string() : "";
+                logger.error("生成语音失败 - 输入文本: {}, 状态码: {}, 响应: {}",
+                        request.getInput(), response.code(), responseBody);
+                throw new TtsApiException(
+                        "生成语音失败: " + response.message(),
+                        response.code(),
+                        responseBody);
+            }
+
+            byte[] result = response.body() != null ? response.body().bytes() : new byte[0];
+            logger.info("生成语音成功 - 输入文本: {}, 音频大小: {} bytes",
+                    request.getInput(), result.length);
+            return result;
+        } catch (IOException e) {
+            logger.error("生成语音请求失败 - 输入文本: {}", request.getInput(), e);
+            throw new TtsException("生成语音请求失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Get standard voice list (OpenAI TTS API compatible format)
+     * Converts internal voice list to standard format
+     */
+    public VoiceListStandardResponse getStandardVoices() {
+        VoiceListResponse internalResponse = getVoiceList();
+
+        List<VoiceInfo> voices = List.of();
+        if (internalResponse.getResult() != null && !internalResponse.getResult().isEmpty()) {
+            voices = internalResponse.getResult().stream()
+                    .map(this::convertToVoiceInfo)
+                    .toList();
+        }
+
+        logger.info("获取标准音色列表成功 - 音色数量: {}", voices.size());
+        return new VoiceListStandardResponse(voices);
+    }
+
+    /**
+     * Convert VoiceDto to VoiceInfo (standard format)
+     */
+    private VoiceInfo convertToVoiceInfo(VoiceDto voiceDto) {
+        VoiceInfo voiceInfo = new VoiceInfo();
+        voiceInfo.setId(voiceDto.getUri());
+        voiceInfo.setName(voiceDto.getCustomName() != null ? voiceDto.getCustomName() : "Custom Voice");
+        voiceInfo.setLanguage("zh-CN"); // Default language
+        voiceInfo.setGender("Unknown");
+        voiceInfo.setCategory("Custom");
+        voiceInfo.setLocale("zh-CN");
+        voiceInfo.setDescription(voiceDto.getText() != null ? voiceDto.getText() : voiceDto.getCustomName());
+        return voiceInfo;
+    }
+
+    /**
+     * Get available models (OpenAI TTS API compatible format)
+     */
+    public ModelsResponse getModels() {
+        Map<String, Object> capabilities = new HashMap<>();
+        capabilities.put("supported_formats", List.of("mp3", "wav", "opus", "pcm"));
+        capabilities.put("sample_rates", List.of(8000, 16000, 24000, 32000, 44100, 48000));
+        capabilities.put("speed_range", Map.of("min", 0.25, "max", 4.0));
+
+        ModelInfo modelInfo = new ModelInfo(
+                "FunAudioLLM/CosyVoice2-0.5B",
+                "CosyVoice2-0.5B",
+                "tts",
+                capabilities
+        );
+
+        List<ModelInfo> models = List.of(modelInfo);
+        logger.info("获取模型列表成功 - 模型数量: {}", models.size());
+        return new ModelsResponse(models);
     }
 }

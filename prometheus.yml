@@ -1,0 +1,27 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'tts-cluster'
+    environment: 'production'
+
+scrape_configs:
+  - job_name: 'tts-backend'
+    static_configs:
+      - targets: ['host.docker.internal:7790']
+    metrics_path: '/api/actuator/prometheus'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [job]
+        target_label: job
+      - regex: 'host.docker.internal:(.*)'
+        replacement: 'backend-$1'
+        target_label: instance
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []

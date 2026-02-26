@@ -16,37 +16,35 @@ import java.util.concurrent.TimeUnit;
  */
 @Configuration
 public class HttpClientConfig {
-    
+
     private static final Logger logger = LoggerFactory.getLogger(HttpClientConfig.class);
-    
+
     @Value("${tts.http-client.connect-timeout:30}")
     private int connectTimeout;
-    
+
     @Value("${tts.http-client.read-timeout:60}")
     private int readTimeout;
-    
+
     @Value("${tts.http-client.write-timeout:30}")
     private int writeTimeout;
-    
+
     @Value("${tts.http-client.max-idle-connections:10}")
     private int maxIdleConnections;
-    
+
     @Value("${tts.http-client.keep-alive-duration:300}")
-    private int keepAliveDuration;
-    
+    private long keepAliveDuration;
+
     @Bean
     public OkHttpClient okHttpClient() {
-        // Logging interceptor for debugging
         HttpLoggingInterceptor loggingInterceptor = new HttpLoggingInterceptor(logger::debug);
         loggingInterceptor.setLevel(HttpLoggingInterceptor.Level.BASIC);
-        
-        // Connection pool for reusing connections
+
         ConnectionPool connectionPool = new ConnectionPool(
             maxIdleConnections,
             keepAliveDuration,
             TimeUnit.SECONDS
         );
-        
+
         OkHttpClient client = new OkHttpClient.Builder()
             .connectTimeout(connectTimeout, TimeUnit.SECONDS)
             .readTimeout(readTimeout, TimeUnit.SECONDS)
@@ -55,10 +53,10 @@ public class HttpClientConfig {
             .addInterceptor(loggingInterceptor)
             .retryOnConnectionFailure(true)
             .build();
-        
+
         logger.info("OkHttpClient配置完成 - 连接超时: {}s, 读取超时: {}s, 写入超时: {}s, 最大空闲连接: {}, 保持连接时间: {}s",
             connectTimeout, readTimeout, writeTimeout, maxIdleConnections, keepAliveDuration);
-        
+
         return client;
     }
 }
