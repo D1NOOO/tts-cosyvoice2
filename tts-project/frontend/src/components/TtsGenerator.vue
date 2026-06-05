@@ -75,7 +75,7 @@
 
 <script>
 import { ref, onMounted, computed, watch } from 'vue'
-import axios from 'axios'
+import { api } from '../utils/apiClient'
 
 export default {
   name: 'TtsGenerator',
@@ -94,7 +94,7 @@ export default {
     // 获取音色列表
     const fetchVoices = async () => {
       try {
-        const response = await axios.get('/api/tts/voice/list')
+        const response = await api.getVoices()
         voices.value = response.data.result || []
       } catch (err) {
         console.error('获取音色列表失败:', err)
@@ -183,9 +183,7 @@ export default {
           gain: parseFloat(gain.value)
         }
         
-        const response = await axios.post('/api/tts/speech', payload, {
-          responseType: 'blob'
-        })
+        const response = await api.generateSpeech(payload)
         
         const blob = new Blob([response.data], { type: `audio/${responseFormat.value}` })
         audioUrl.value = URL.createObjectURL(blob)

@@ -4,6 +4,7 @@
 
 import axios from 'axios'
 import { API_CONFIG } from '../config/api'
+import { getAuthToken } from './auth'
 
 // Create axios instance with default config
 const apiClient = axios.create({
@@ -17,6 +18,11 @@ apiClient.interceptors.request.use(
   (config) => {
     // Add timestamp for debugging
     config.metadata = { startTime: Date.now() }
+
+    const token = getAuthToken()
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
 
     if (import.meta.env.DEV) {
       console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url}`)

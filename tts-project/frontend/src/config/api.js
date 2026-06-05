@@ -3,8 +3,8 @@
  * Supports environment variables for different deployment scenarios
  */
 
-// API base URL - falls back to relative path for production
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
+// API base URL - empty means same-origin paths such as /api/tts and /v1.
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 
 // API timeout in milliseconds
 const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT) || 60000

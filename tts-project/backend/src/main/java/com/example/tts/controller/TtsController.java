@@ -3,6 +3,7 @@ package com.example.tts.controller;
 import com.example.tts.annotation.RateLimit;
 import com.example.tts.config.MetricsConfig;
 import com.example.tts.dto.*;
+import com.example.tts.service.AudioResponseHeaders;
 import com.example.tts.service.TtsService;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -29,14 +30,17 @@ public class TtsController {
 
     private final TtsService ttsService;
     private final MetricsConfig metricsConfig;
+    private final AudioResponseHeaders audioResponseHeaders;
     private final Counter ttsRequestsCounter;
     private final Counter ttsErrorsCounter;
     private final Counter ttsVoiceOperationsCounter;
     private final Timer ttsResponseTimer;
 
-    public TtsController(TtsService ttsService, MetricsConfig metricsConfig) {
+    public TtsController(TtsService ttsService, MetricsConfig metricsConfig,
+                         AudioResponseHeaders audioResponseHeaders) {
         this.ttsService = ttsService;
         this.metricsConfig = metricsConfig;
+        this.audioResponseHeaders = audioResponseHeaders;
 
         // Get metrics from MetricsConfig (initialized via MeterBinder)
         this.ttsRequestsCounter = metricsConfig.getTtsRequestsCounter();
@@ -307,15 +311,14 @@ public class TtsController {
         ttsRequestsCounter.increment();
 
         try {
-            byte[] audioData = ttsService.generateSpeechStandard(request);
+            StandardTtsRequest resolvedRequest = ttsService.resolveStandardRequest(request);
+            byte[] audioData = ttsService.generateSpeechStandard(resolvedRequest);
             logger.info("标准语音生成成功，音频大小: {} bytes", audioData.length);
 
             long duration = System.nanoTime() - startTime;
             ttsResponseTimer.record(Duration.ofNanos(duration));
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(getMediaTypeForFormat(request.getResponseFormat()));
-            headers.setContentDispositionFormData("attachment", "speech." + request.getResponseFormat());
+            HttpHeaders headers = audioResponseHeaders.build(resolvedRequest);
 
             return new ResponseEntity<>(audioData, headers, HttpStatus.OK);
         } catch (Exception e) {
@@ -354,15 +357,14 @@ public class TtsController {
             request.setSpeed(speed);
             request.setStream(stream);
 
-            byte[] audioData = ttsService.generateSpeechStandard(request);
+            StandardTtsRequest resolvedRequest = ttsService.resolveStandardRequest(request);
+            byte[] audioData = ttsService.generateSpeechStandard(resolvedRequest);
             logger.info("标准语音生成成功，音频大小: {} bytes", audioData.length);
 
             long duration = System.nanoTime() - startTime;
             ttsResponseTimer.record(Duration.ofNanos(duration));
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(getMediaTypeForFormat(responseFormat));
-            headers.setContentDispositionFormData("attachment", "speech." + responseFormat);
+            HttpHeaders headers = audioResponseHeaders.build(resolvedRequest);
 
             return new ResponseEntity<>(audioData, headers, HttpStatus.OK);
         } catch (Exception e) {

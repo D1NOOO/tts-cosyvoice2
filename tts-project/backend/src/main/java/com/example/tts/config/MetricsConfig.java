@@ -2,6 +2,7 @@ package com.example.tts.config;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.core.instrument.binder.MeterBinder;
@@ -27,10 +28,18 @@ public class MetricsConfig implements MeterBinder {
     private static final String TTS_ACTIVE_REQUESTS = "tts_active_requests";
 
     // Metrics instances
-    private Counter ttsRequestsCounter;
-    private Counter ttsErrorsCounter;
-    private Counter ttsVoiceOperationsCounter;
-    private Timer ttsResponseTimer;
+    private Counter ttsRequestsCounter = Counter.builder(TTS_REQUESTS_TOTAL)
+            .description("Total number of TTS requests processed")
+            .register(Metrics.globalRegistry);
+    private Counter ttsErrorsCounter = Counter.builder(TTS_ERRORS_TOTAL)
+            .description("Total number of TTS errors occurred")
+            .register(Metrics.globalRegistry);
+    private Counter ttsVoiceOperationsCounter = Counter.builder(TTS_VOICE_OPERATIONS_TOTAL)
+            .description("Total number of voice operations (upload/delete/list)")
+            .register(Metrics.globalRegistry);
+    private Timer ttsResponseTimer = Timer.builder(TTS_RESPONSE_DURATION)
+            .description("Duration of TTS responses in seconds")
+            .register(Metrics.globalRegistry);
 
     // Atomic counters for thread-safe operations
     private final AtomicInteger activeRequests = new AtomicInteger(0);

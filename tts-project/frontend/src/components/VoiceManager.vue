@@ -124,7 +124,7 @@
 
 <script>
 import { ref, onMounted, computed } from 'vue'
-import axios from 'axios'
+import { api } from '../utils/apiClient'
 
 export default {
   name: 'VoiceManager',
@@ -147,7 +147,7 @@ export default {
       error.value = ''
       
       try {
-        const response = await axios.get('/api/tts/voice/list')
+        const response = await api.getVoices()
         // 清理每个音色 URI 中的不可见字符
         voices.value = (response.data.result || []).map(voice => ({
           ...voice,
@@ -223,11 +223,7 @@ export default {
         formData.append('customName', cleanCustomName)
         formData.append('text', cleanText)
         
-        await axios.post('/api/tts/voice/upload', formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data'
-          }
-        })
+        await api.uploadVoice(formData)
         
         // 上传成功后清空表单
         uploadData.value.customName = ''
@@ -260,7 +256,7 @@ export default {
       console.log('删除音色 - URI 长度:', cleanedUri ? cleanedUri.length : 0)
       
       try {
-        await axios.post('/api/tts/voice/delete', { uri: cleanedUri })
+        await api.deleteVoice({ uri: cleanedUri })
         // 删除成功后刷新列表
         await fetchVoices()
       } catch (err) {

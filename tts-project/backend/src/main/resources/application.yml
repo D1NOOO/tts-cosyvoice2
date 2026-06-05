@@ -60,6 +60,8 @@ logging:
 
 # TTS service configuration
 tts:
+  web:
+    secret: ${TTS_WEB_SECRET:}
   api:
     base-url: ${TTS_API_BASE_URL:https://api.siliconflow.cn/v1}
     auth-token: #{systemProperties['TTS_API_AUTH_TOKEN']}

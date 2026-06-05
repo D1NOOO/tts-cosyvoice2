@@ -29,10 +29,12 @@ public class TtsService {
 
     private final OkHttpClient httpClient;
     private final ObjectMapper objectMapper;
+    private final TtsPresetResolver presetResolver;
 
-    public TtsService(OkHttpClient httpClient, ObjectMapper objectMapper) {
+    public TtsService(OkHttpClient httpClient, ObjectMapper objectMapper, TtsPresetResolver presetResolver) {
         this.httpClient = httpClient;
         this.objectMapper = objectMapper;
+        this.presetResolver = presetResolver;
     }
 
     /**
@@ -278,16 +280,7 @@ public class TtsService {
 
         String url = baseUrl + "/audio/speech";
 
-        // Convert StandardTtsRequest to internal TtsRequest format
-        TtsRequest internalRequest = new TtsRequest();
-        internalRequest.setModel(request.getModel());
-        internalRequest.setInput(request.getInput());
-        internalRequest.setVoice(request.getVoice());
-        internalRequest.setResponseFormat(request.getResponseFormat());
-        internalRequest.setSampleRate(request.getSampleRate());
-        internalRequest.setSpeed(request.getSpeed());
-        internalRequest.setStream(request.getStream());
-        internalRequest.setGain(0.0); // Default gain value
+        TtsRequest internalRequest = presetResolver.toInternalRequest(request);
 
         String jsonBody;
         try {
@@ -325,6 +318,10 @@ public class TtsService {
             logger.error("生成语音请求失败 - 输入文本: {}", request.getInput(), e);
             throw new TtsException("生成语音请求失败: " + e.getMessage(), e);
         }
+    }
+
+    public StandardTtsRequest resolveStandardRequest(StandardTtsRequest request) {
+        return presetResolver.resolve(request);
     }
 
     /**
