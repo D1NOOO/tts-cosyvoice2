@@ -15,7 +15,9 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies (including devDependencies for build tools like vite)
-RUN npm config set registry ${NPM_REGISTRY} && npm ci && npm cache clean --force
+RUN if [ -n "${NPM_REGISTRY}" ]; then npm config set registry "${NPM_REGISTRY}"; fi \
+    && npm ci \
+    && npm cache clean --force
 
 # Copy source code
 COPY . .
