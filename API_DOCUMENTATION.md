@@ -221,6 +221,109 @@ curl http://localhost:7790/api/actuator/health
 
 ---
 
+## Azure Speech Compatible API
+
+The gateway implements the text-to-speech subset of the
+[Azure Speech REST API](https://learn.microsoft.com/azure/ai-services/speech-service/rest-text-to-speech),
+so tools and SDK code written against Azure can be pointed at this server by changing the endpoint URL.
+
+### Authentication
+
+Identical to Azure. Either header works on the synthesis and voices endpoints:
+
+| Header | Value |
+|--------|-------|
+| `Ocp-Apim-Subscription-Key` | Your gateway secret (`TTS_WEB_SECRET`) |
+| `Authorization` | `Bearer <token>` obtained from `/sts/v1.0/issueToken` |
+
+If `TTS_WEB_SECRET` is not configured, authentication is disabled (local development mode).
+
+### `POST /sts/v1.0/issueToken`
+
+Exchanges a subscription key for a bearer token (valid 10 minutes by default,
+configurable via `TTS_AZURE_TOKEN_TTL_MINUTES`).
+
+```bash
+curl -X POST "http://localhost:7790/sts/v1.0/issueToken" \
+  -H "Ocp-Apim-Subscription-Key: $TTS_WEB_SECRET"
+```
+
+**Response:** the token as `text/plain`.
+
+### `POST /cognitiveservices/v1`
+
+Synthesizes speech from an SSML document.
+
+**Headers:**
+
+| Header | Required | Description |
+|--------|----------|-------------|
+| `Content-Type` | Yes | `application/ssml+xml` |
+| `X-Microsoft-OutputFormat` | No | Output format (default `riff-24khz-16bit-mono-pcm`) |
+
+**Body:** SSML. The first `<voice>` element is synthesized; `<prosody rate>` maps to speed
+(named values `x-slow`…`x-fast`, percentages like `+20%`, or bare multipliers like `1.5`).
+
+```bash
+curl -X POST "http://localhost:7790/cognitiveservices/v1" \
+  -H "Ocp-Apim-Subscription-Key: $TTS_WEB_SECRET" \
+  -H "Content-Type: application/ssml+xml" \
+  -H "X-Microsoft-OutputFormat: audio-24khz-96kbitrate-mono-mp3" \
+  -d "<speak version='1.0' xml:lang='zh-CN'><voice name='alex'><prosody rate='+10%'>你好，世界</prosody></voice></speak>" \
+  --output speech.mp3
+```
+
+**Voice name resolution order:**
+
+1. Built-in CosyVoice2 short names: `alex`, `anna`, `bella`, `benjamin`, `charles`, `claire`, `david`, `diana`
+2. Full upstream references passed through unchanged (`speech:...` URIs, `model:voice`)
+3. Uploaded custom voices, matched by name
+4. Fallback to the configured default voice (`TTS_AZURE_DEFAULT_VOICE`)
+
+**Supported output formats:**
+
+| `X-Microsoft-OutputFormat` | Mapped to |
+|----------------------------|-----------|
+| `audio-{16\|24\|48}khz-*-mono-mp3` | MP3 at 16/24/48 kHz |
+| `riff-{8\|16\|24\|48}khz-16bit-mono-pcm`, `riff-44100hz-16bit-mono-pcm` | WAV |
+| `raw-{8\|16\|24\|48}khz-16bit-mono-pcm`, `raw-44100hz-16bit-mono-pcm` | Raw PCM |
+| `ogg-{16\|24\|48}khz-16bit-mono-opus`, `audio-{16\|24}khz-16bit-mono-opus` | Opus |
+
+Unsupported format strings return `400`.
+
+### `GET /cognitiveservices/voices/list`
+
+Returns available voices in the Azure voices-list JSON shape (PascalCase fields):
+the 8 built-in CosyVoice2 voices plus any custom voices uploaded to the upstream provider.
+
+```bash
+curl "http://localhost:7790/cognitiveservices/voices/list" \
+  -H "Ocp-Apim-Subscription-Key: $TTS_WEB_SECRET"
+```
+
+```json
+[
+  {
+    "Name": "FunAudioLLM/CosyVoice2-0.5B:alex",
+    "DisplayName": "Alex",
+    "LocalName": "Alex",
+    "ShortName": "alex",
+    "Gender": "Male",
+    "Locale": "zh-CN",
+    "LocaleName": "Chinese (Mainland)",
+    "SampleRateHertz": "24000",
+    "VoiceType": "Neural",
+    "Status": "GA"
+  }
+]
+```
+
+**Compatibility notes:**
+
+- SSML is parsed with DOCTYPE declarations disabled (XXE protection); documents containing a DOCTYPE are rejected with `400`.
+- Error bodies use this gateway's JSON error format rather than Azure's, but status codes match (`401` unauthorized, `400` bad SSML/format).
+- Azure regional hostnames obviously don't apply — point clients directly at this server.
+
 ## Error Responses
 
 All errors follow a consistent format:

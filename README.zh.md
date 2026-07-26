@@ -20,6 +20,7 @@
 - **📊 全面监控**：Prometheus + Grafana 集成用于实时指标和分析
 - **🚀 生产就绪**：健康检查、日志记录、错误处理和安全功能
 - **🔒 OpenAI 兼容 API**：与 OpenAI TTS 格式兼容的标准 API 端点
+- **☁️ Azure Speech 兼容 API**：可直接替代 Azure 语音服务 REST API（SSML 合成、音色列表、令牌签发）
 - **⚡ 实时性能**：优化速度和低延迟
 
 ## 📋 路线图
@@ -35,16 +36,6 @@
 - [x] Docker 部署
 - [x] Prometheus + Grafana 集成
 - [ ] 高级功能（第 2 阶段 - 2024 年第 1 季度）
-
-## ✨ 特性
-
-- 🎙️ **语音合成** - 将文本转换为自然语音
-- 🎵 **多种音频格式** - 支持 MP3、WAV、OPUS 和 PCM
-- 🔊 **可定制声音参数** - 调整语速、音量和采样率
-- 📤 **声音上传与管理** - 上传自定义声音样本用于个性化 TTS
-- 🎨 **现代用户界面** - 使用 Vue.js 3 构建的简洁直观的 Web 界面
-- 🐳 **Docker 支持** - 使用 Docker 和 Docker Compose 轻松部署
-- 🚀 **生产就绪** - 健康检查、日志记录、错误处理和监控
 
 ## 🏗️ 架构
 
@@ -175,13 +166,13 @@ npm run dev
 ## 📁 项目结构
 
 ```
-tts-java-gemini/
+tts-cosyvoice2/
 ├── tts-project/
 │   ├── backend/              # Spring Boot 后端
 │   │   ├── src/
 │   │   │   └── main/
 │   │   │       ├── java/
-│   │   │       │   └── com/example/tts/
+│   │   │       │   └── io/github/d1nooo/tts/
 │   │   │       │       ├── config/      # HTTP 客户端配置
 │   │   │       │       ├── controller/  # REST 控制器
 │   │   │       │       ├── dto/         # 数据传输对象
@@ -252,6 +243,35 @@ curl http://localhost:7790/api/tts/health
 - `POST /api/tts/speech` - 生成语音（JSON）
 - `GET /api/tts/speech` - 生成语音（查询参数）
 
+### OpenAI 兼容 API
+- `POST /v1/audio/speech` - 生成语音（OpenAI TTS 请求格式）
+- `GET /v1/audio/voices` - 获取音色列表
+- `GET /v1/models` - 获取模型列表
+
+### Azure Speech 兼容 API
+- `POST /cognitiveservices/v1` - 从 SSML 合成语音（支持 `X-Microsoft-OutputFormat` 头）
+- `GET /cognitiveservices/voices/list` - 以 Azure 格式返回音色列表
+- `POST /sts/v1.0/issueToken` - 用订阅密钥换取短期 Bearer 令牌
+
+鉴权方式与 Azure 一致：将网关密钥（`TTS_WEB_SECRET`）放在
+`Ocp-Apim-Subscription-Key` 请求头中，或先换取令牌再使用
+`Authorization: Bearer <token>`。
+
+```bash
+# Azure 风格的语音合成
+curl -X POST "http://localhost:7790/cognitiveservices/v1" \
+  -H "Ocp-Apim-Subscription-Key: $TTS_WEB_SECRET" \
+  -H "Content-Type: application/ssml+xml" \
+  -H "X-Microsoft-OutputFormat: audio-24khz-96kbitrate-mono-mp3" \
+  -d "<speak version='1.0' xml:lang='zh-CN'><voice name='alex'>你好，世界</voice></speak>" \
+  --output speech.mp3
+```
+
+SSML 中 `<voice name>` 的解析顺序：内置 CosyVoice2 音色（`alex`、`anna`、`bella`、
+`benjamin`、`charles`、`claire`、`david`、`diana`）、完整上游引用（`speech:...` URI
+或 `模型:音色`）、按名称匹配已上传的自定义音色，最后回退到默认音色
+（`TTS_AZURE_DEFAULT_VOICE`）。`<prosody rate>` 会被映射为合成语速。
+
 ### 健康与监控
 - `GET /api/tts/health` - 服务健康检查
 - `GET /api/actuator/health` - 详细健康指标
@@ -291,15 +311,19 @@ curl http://localhost:7790/api/tts/health
 
 ## 🤝 贡献
 
+欢迎贡献！请先阅读[贡献指南](CONTRIBUTING.md)和[行为准则](CODE_OF_CONDUCT.md)。
+
 1. Fork 仓库
 2. 创建你的特性分支 (`git checkout -b feature/AmazingFeature`)
 3. 提交你的变更 (`git commit -m 'Add some AmazingFeature'`)
 4. 推送到分支 (`git push origin feature/AmazingFeature`)
 5. 打开 Pull Request
 
+发现安全问题？请按照[安全策略](SECURITY.md)私下报告，不要公开提 issue。
+
 ## 📝 许可证
 
-此项目根据 MIT 许可证获得许可。
+此项目根据 MIT 许可证获得许可 - 详见 [LICENSE](LICENSE) 文件。
 
 ## 🙏 致谢
 

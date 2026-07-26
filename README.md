@@ -20,6 +20,7 @@ A production-ready, open-source Text-to-Speech (TTS) application with Vue.js fro
 - **📊 Comprehensive Monitoring**: Prometheus + Grafana integration for real-time metrics and analytics
 - **🚀 Production Ready**: Health checks, logging, error handling, and security features
 - **🔒 OpenAI Compatible API**: Standard API endpoint compatible with OpenAI TTS format
+- **☁️ Azure Speech Compatible API**: Drop-in replacement for the Azure Speech REST API (SSML synthesis, voices list, token issuance)
 - **⚡ Real-time Performance**: Optimized for speed and low latency
 
 ## 📋 Roadmap
@@ -35,16 +36,6 @@ Check out our [detailed roadmap](ROADMAP.md) for future development plans.
 - [x] Docker deployment
 - [x] Prometheus + Grafana integration
 - [ ] Advanced features (Phase 2 - Q1 2024)
-
-## ✨ Features
-
-- 🎙️ **Text-to-Speech Generation** - Convert text to natural-sounding speech
-- 🎵 **Multiple Audio Formats** - Support for MP3, WAV, OPUS, and PCM
-- 🔊 **Customizable Voice Parameters** - Adjust speed, gain, and sample rate
-- 📤 **Voice Upload & Management** - Upload custom voice samples for personalized TTS
-- 🎨 **Modern UI** - Clean and intuitive web interface built with Vue.js 3
-- 🐳 **Docker Support** - Easy deployment with Docker and Docker Compose
-- 🚀 **Production Ready** - Health checks, logging, error handling, and monitoring
 
 ## 🏗️ Architecture
 
@@ -175,13 +166,13 @@ npm run dev
 ## 📁 Project Structure
 
 ```
-tts-java-gemini/
+tts-cosyvoice2/
 ├── tts-project/
 │   ├── backend/              # Spring Boot backend
 │   │   ├── src/
 │   │   │   └── main/
 │   │   │       ├── java/
-│   │   │       │   └── com/example/tts/
+│   │   │       │   └── io/github/d1nooo/tts/
 │   │   │       │       ├── config/      # HTTP client config
 │   │   │       │       ├── controller/  # REST controllers
 │   │   │       │       ├── dto/         # Data transfer objects
@@ -252,6 +243,36 @@ curl http://localhost:7790/api/tts/health
 - `POST /api/tts/speech` - Generate speech (JSON)
 - `GET /api/tts/speech` - Generate speech (Query params)
 
+### OpenAI Compatible API
+- `POST /v1/audio/speech` - Generate speech (OpenAI TTS request format)
+- `GET /v1/audio/voices` - List voices
+- `GET /v1/models` - List models
+
+### Azure Speech Compatible API
+- `POST /cognitiveservices/v1` - Synthesize speech from SSML (honors `X-Microsoft-OutputFormat`)
+- `GET /cognitiveservices/voices/list` - List voices in Azure format
+- `POST /sts/v1.0/issueToken` - Exchange a subscription key for a short-lived bearer token
+
+Authentication matches Azure: send your gateway secret (`TTS_WEB_SECRET`) as the
+`Ocp-Apim-Subscription-Key` header, or exchange it for a token and send
+`Authorization: Bearer <token>`.
+
+```bash
+# Synthesize speech, Azure style
+curl -X POST "http://localhost:7790/cognitiveservices/v1" \
+  -H "Ocp-Apim-Subscription-Key: $TTS_WEB_SECRET" \
+  -H "Content-Type: application/ssml+xml" \
+  -H "X-Microsoft-OutputFormat: audio-24khz-96kbitrate-mono-mp3" \
+  -d "<speak version='1.0' xml:lang='zh-CN'><voice name='alex'>你好，世界</voice></speak>" \
+  --output speech.mp3
+```
+
+SSML `<voice name>` values are resolved in this order: built-in CosyVoice2 voices
+(`alex`, `anna`, `bella`, `benjamin`, `charles`, `claire`, `david`, `diana`), full
+upstream references (`speech:...` URIs or `model:voice`), uploaded custom voices by
+name, and finally the configured default voice (`TTS_AZURE_DEFAULT_VOICE`).
+`<prosody rate>` is mapped to synthesis speed.
+
 ### Health & Monitoring
 - `GET /api/tts/health` - Service health check
 - `GET /api/actuator/health` - Detailed health metrics
@@ -291,15 +312,20 @@ curl http://localhost:7790/api/tts/health
 
 ## 🤝 Contributing
 
+Contributions are welcome! Please read the [Contributing Guide](CONTRIBUTING.md) and our
+[Code of Conduct](CODE_OF_CONDUCT.md) first.
+
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
 3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
+Found a security issue? Please follow our [Security Policy](SECURITY.md) instead of opening a public issue.
+
 ## 📝 License
 
-This project is licensed under the MIT License.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## 🙏 Acknowledgments
 

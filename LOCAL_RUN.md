@@ -239,7 +239,7 @@ npm run build
 
 1. 打开项目
 2. 配置运行配置:
-   - Main class: `com.example.tts.TtsApplication`
+   - Main class: `io.github.d1nooo.tts.TtsApplication`
    - VM options: `-DTTS_API_AUTH_TOKEN=your_token_here`
    - 或者配置环境变量
 
@@ -255,7 +255,7 @@ npm run build
       "type": "java",
       "name": "Spring Boot-TtsApplication",
       "request": "launch",
-      "mainClass": "com.example.tts.TtsApplication",
+      "mainClass": "io.github.d1nooo.tts.TtsApplication",
       "env": {
         "TTS_API_AUTH_TOKEN": "your_actual_token_here"
       }
