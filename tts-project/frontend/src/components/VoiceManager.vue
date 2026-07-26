@@ -1,123 +1,110 @@
 <template>
-  <div class="voice-manager">
-    <div class="header">
-      <h2>音色管理</h2>
-      <div class="header-actions">
-        <span class="voice-count">共 {{ voices.length }} 个音色</span>
+  <div class="voice-stack">
+    <!-- 音色列表 -->
+    <div class="mod">
+      <div class="mod-head">
+        <span>音色库 · {{ voices.length }}</span>
+        <button class="head-refresh" title="刷新列表" @click="refreshVoices">↻ 刷新</button>
+      </div>
+
+      <div class="search-row">
+        <input
+          v-model="voiceSearchQuery"
+          type="text"
+          placeholder="搜索音色…"
+          class="well search-well"
+        />
+      </div>
+
+      <div v-if="loading" class="state-block">
+        <div class="spinner"></div>
+        <span class="mono dim">LOADING…</span>
+      </div>
+
+      <div v-else-if="filteredVoices.length === 0" class="state-block">
+        <span class="mono dim">{{ voiceSearchQuery ? 'NO MATCH' : 'NO VOICES — 请上传新音色' }}</span>
+      </div>
+
+      <div v-else class="track-list">
+        <div
+          v-for="(voice, index) in filteredVoices"
+          :key="voice.uri"
+          class="track"
+        >
+          <span class="track-no">{{ String(index + 1).padStart(2, '0') }}</span>
+          <div class="track-meta">
+            <div class="track-line">
+              <b class="track-name">{{ voice.customName }}</b>
+              <span class="tag">Custom</span>
+            </div>
+            <p class="track-text" :title="voice.text">{{ voice.text }}</p>
+            <p class="track-uri" :title="voice.uri">{{ voice.uri }}</p>
+          </div>
+          <button class="del-btn" title="删除音色" @click="deleteVoice(voice.uri)">✕</button>
+        </div>
       </div>
     </div>
-    
+
     <!-- 上传音色 -->
-    <div class="upload-section card">
-      <h3>上传新音色</h3>
-      <form @submit.prevent="uploadVoice" class="upload-form">
-        <div class="form-group">
-          <label for="voiceFile">音频文件:</label>
-          <div class="file-upload-wrapper">
-            <input 
-              type="file" 
-              id="voiceFile" 
-              @change="handleFileUpload" 
+    <div class="mod">
+      <div class="mod-head">
+        <span>上传新音色</span>
+        <span class="status" :class="{ running: isUploading }">
+          ● {{ isUploading ? 'UPLOADING' : 'IDLE' }}
+        </span>
+      </div>
+
+      <form class="mod-body" @submit.prevent="uploadVoice">
+        <div class="field">
+          <label class="micro" for="voiceFile">音频文件</label>
+          <div class="file-wrapper">
+            <input
+              id="voiceFile"
+              type="file"
+              class="file-input"
               accept=".wav,.mp3,.opus"
               required
-              class="file-input"
+              @change="handleFileUpload"
             >
-            <label for="voiceFile" class="file-label">
-              <span class="file-icon">📁</span>
-              <span class="file-text">{{ uploadData.file ? uploadData.file.name : '选择音频文件' }}</span>
+            <label for="voiceFile" class="file-drop" :class="{ picked: uploadData.file }">
+              <span class="file-icon">{{ uploadData.file ? '♪' : '＋' }}</span>
+              <span class="file-text">{{ uploadData.file ? uploadData.file.name : '选择音频文件（WAV / MP3 / OPUS）' }}</span>
             </label>
           </div>
         </div>
-        
-        <div class="form-group">
-          <label for="customName">音色名称:</label>
-          <input 
-            type="text" 
-            id="customName" 
-            v-model="uploadData.customName" 
+
+        <div class="field">
+          <label class="micro" for="customName">音色名称</label>
+          <input
+            id="customName"
+            v-model="uploadData.customName"
+            type="text"
+            class="well"
             placeholder="请输入音色名称"
             required
-            class="input-field"
           >
         </div>
-        
-        <div class="form-group">
-          <label for="text">对应文本:</label>
-          <textarea 
-            id="text" 
-            v-model="uploadData.text" 
+
+        <div class="field">
+          <label class="micro" for="text">对应文本</label>
+          <textarea
+            id="text"
+            v-model="uploadData.text"
+            class="well upload-text"
             placeholder="请输入音频中对应的文本内容"
             rows="3"
             required
-            class="textarea-field"
           ></textarea>
         </div>
-        
-        <button type="submit" :disabled="isUploading" class="upload-btn">
-          {{ isUploading ? '上传中...' : '上传音色' }}
+
+        <button type="submit" class="upload-btn" :disabled="isUploading">
+          {{ isUploading ? '上传中…' : '上传音色' }}
         </button>
       </form>
     </div>
-    
-    <!-- 音色列表 -->
-    <div class="voices-list card">
-      <div class="list-header">
-        <h3>音色列表</h3>
-        <div class="list-actions">
-          <div class="search-wrapper">
-            <span class="search-icon">🔍</span>
-            <input 
-              type="text" 
-              v-model="voiceSearchQuery" 
-              placeholder="搜索音色..." 
-              class="search-input"
-            />
-          </div>
-          <button @click="refreshVoices" class="refresh-btn" title="刷新列表">
-            🔄
-          </button>
-        </div>
-      </div>
-      
-      <div v-if="loading" class="loading">
-        <div class="spinner"></div>
-        <span>加载中...</span>
-      </div>
-      
-      <div v-else-if="filteredVoices.length === 0" class="no-voices">
-        <div class="no-voices-icon">🎵</div>
-        <p>{{ voiceSearchQuery ? '未找到匹配的音色' : '暂无音色，请上传新音色' }}</p>
-      </div>
-      
-      <div v-else class="voices-list-container">
-        <div 
-          v-for="voice in filteredVoices" 
-          :key="voice.uri" 
-          class="voice-item"
-        >
-          <div class="voice-card">
-            <div class="voice-content">
-              <div class="voice-header">
-                <h4 class="voice-name">{{ voice.customName }}</h4>
-                <span class="voice-model-tag">{{ voice.model }}</span>
-              </div>
-              <div class="voice-info">
-                <p class="voice-text"><span class="label">文本:</span> {{ voice.text }}</p>
-                <p class="voice-uri"><span class="label">URI:</span> {{ voice.uri }}</p>
-              </div>
-            </div>
-            <div class="voice-actions">
-              <button @click="deleteVoice(voice.uri)" class="delete-btn" title="删除音色">
-                🗑️
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    
-    <div v-if="error" class="error-message">
-      {{ error }}
+
+    <div v-if="error" class="console-error">
+      <span class="led led-red"></span>{{ error }}
     </div>
   </div>
 </template>
@@ -134,7 +121,7 @@ export default {
     const isUploading = ref(false)
     const error = ref('')
     const voiceSearchQuery = ref('')
-    
+
     const uploadData = ref({
       customName: '',
       text: '',
@@ -145,7 +132,7 @@ export default {
     const fetchVoices = async () => {
       loading.value = true
       error.value = ''
-      
+
       try {
         const response = await api.getVoices()
         // 清理每个音色 URI 中的不可见字符
@@ -172,8 +159,8 @@ export default {
         return voices.value
       }
       const query = voiceSearchQuery.value.toLowerCase()
-      return voices.value.filter(voice => 
-        voice.customName.toLowerCase().includes(query) || 
+      return voices.value.filter(voice =>
+        voice.customName.toLowerCase().includes(query) ||
         voice.model.toLowerCase().includes(query) ||
         voice.text.toLowerCase().includes(query)
       )
@@ -198,39 +185,39 @@ export default {
         error.value = '请选择音频文件'
         return
       }
-      
+
       if (!uploadData.value.customName.trim()) {
         error.value = '请输入音色名称'
         return
       }
-      
+
       if (!uploadData.value.text.trim()) {
         error.value = '请输入对应文本'
         return
       }
-      
+
       // 清理输入中的不可见字符
       const cleanCustomName = uploadData.value.customName.trim()
       const cleanText = uploadData.value.text.trim()
-      
+
       isUploading.value = true
       error.value = ''
-      
+
       try {
         const formData = new FormData()
         formData.append('file', uploadData.value.file)
         formData.append('model', 'FunAudioLLM/CosyVoice2-0.5B')
         formData.append('customName', cleanCustomName)
         formData.append('text', cleanText)
-        
+
         await api.uploadVoice(formData)
-        
+
         // 上传成功后清空表单
         uploadData.value.customName = ''
         uploadData.value.text = ''
         uploadData.value.file = null
         document.getElementById('voiceFile').value = ''
-        
+
         // 刷新音色列表
         await fetchVoices()
       } catch (err) {
@@ -246,15 +233,10 @@ export default {
       if (!confirm('确定要删除这个音色吗？')) {
         return
       }
-      
+
       // 清理 URI 中的不可见字符
       const cleanedUri = uri ? uri.trim() : ''
-      
-      // 调试：打印 URI 的详细信息
-      console.log('删除音色 - 原始 URI:', JSON.stringify(uri))
-      console.log('删除音色 - 清理后 URI:', JSON.stringify(cleanedUri))
-      console.log('删除音色 - URI 长度:', cleanedUri ? cleanedUri.length : 0)
-      
+
       try {
         await api.deleteVoice({ uri: cleanedUri })
         // 删除成功后刷新列表
@@ -287,92 +269,231 @@ export default {
 </script>
 
 <style scoped>
-.voice-manager {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-  background-color: #f5f7fa;
-  min-height: 100vh;
+.voice-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-.header {
+.mod {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.mod-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
-  padding: 0 8px;
+  padding: 11px 16px;
+  background: var(--panel-head);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
 }
 
-.header h2 {
-  color: #2c3e50;
-  font-size: 28px;
-  font-weight: 600;
-  margin: 0;
+.status {
+  font-family: var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--ink-4);
 }
 
-.header-actions .voice-count {
-  background-color: #3498db;
-  color: white;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 14px;
-  font-weight: 500;
+.status.running {
+  color: var(--amber);
 }
 
-.card {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  padding: 24px;
-  margin-bottom: 24px;
-  transition: box-shadow 0.3s ease;
+.head-refresh {
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: inherit;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 5px;
+  transition: color 140ms ease, background 140ms ease;
 }
 
-.card:hover {
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+.head-refresh:hover {
+  color: var(--amber);
+  background: var(--amber-soft);
 }
 
-.upload-section h3, .voices-list h3 {
-  color: #2c3e50;
-  margin-top: 0;
-  margin-bottom: 20px;
-  font-size: 20px;
-  font-weight: 600;
+.mod-body {
+  padding: 18px;
 }
 
-.upload-form .form-group {
-  margin-bottom: 20px;
-}
-
-.upload-form label {
-  display: block;
-  margin-bottom: 8px;
-  font-weight: 500;
-  color: #34495e;
-}
-
-.input-field, .textarea-field {
+.well {
   width: 100%;
-  padding: 12px 16px;
-  border: 2px solid #e1e8ed;
-  border-radius: 8px;
-  font-size: 15px;
-  transition: border-color 0.3s ease;
-  box-sizing: border-box;
+  background: var(--well);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  padding: 11px 13px;
+  font-size: 0.92rem;
+  font-family: inherit;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.input-field:focus, .textarea-field:focus {
+.well:focus {
   outline: none;
-  border-color: #3498db;
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px var(--amber-soft);
 }
 
-.textarea-field {
-  resize: vertical;
-  min-height: 100px;
+.search-row {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
 }
 
-.file-upload-wrapper {
+.search-well {
+  height: 38px;
+  font-size: 0.88rem;
+}
+
+/* ============ 状态块 ============ */
+.state-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 36px 16px;
+}
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--amber-soft);
+  border-top-color: var(--amber);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ============ 轨道列表 ============ */
+.track-list {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.track {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #242428;
+  transition: background 120ms ease;
+}
+
+.track:last-child {
+  border-bottom: 0;
+}
+
+.track:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.track-no {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--ink-4);
+  padding-top: 3px;
+  min-width: 20px;
+}
+
+.track-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.track-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.track-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag {
+  flex-shrink: 0;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.track-text {
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-uri {
+  margin: 3px 0 0;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--ink-4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.del-btn {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.del-btn:hover {
+  border-color: rgba(255, 69, 58, 0.5);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.del-btn:active {
+  transform: scale(0.92);
+}
+
+/* ============ 上传表单 ============ */
+.field {
+  margin-bottom: 16px;
+}
+
+.field .micro {
+  margin-bottom: 8px;
+}
+
+.file-wrapper {
   position: relative;
 }
 
@@ -386,320 +507,94 @@ export default {
   cursor: pointer;
 }
 
-.file-label {
+.file-drop {
   display: flex;
   align-items: center;
-  padding: 12px 16px;
-  border: 2px dashed #3498db;
-  border-radius: 8px;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.3s ease;
-  background-color: #f8f9fa;
+  background: var(--well);
+  transition: border-color 140ms ease, background 140ms ease;
 }
 
-.file-label:hover {
-  background-color: #e3f2fd;
-  border-color: #2980b9;
+.file-drop:hover {
+  border-color: var(--amber);
+  background: rgba(255, 159, 10, 0.05);
+}
+
+.file-drop.picked {
+  border-style: solid;
+  border-color: rgba(255, 159, 10, 0.5);
 }
 
 .file-icon {
-  font-size: 20px;
-  margin-right: 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 0.95rem;
+  flex-shrink: 0;
 }
 
 .file-text {
-  color: #34495e;
-  font-size: 15px;
-}
-
-.upload-btn {
-  background: linear-gradient(135deg, #3498db, #2980b9);
-  color: white;
-  border: none;
-  padding: 14px 24px;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  width: 100%;
-  box-shadow: 0 4px 6px rgba(52, 152, 219, 0.2);
-}
-
-.upload-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #2980b9, #2573a7);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 8px rgba(52, 152, 219, 0.3);
-}
-
-.upload-btn:disabled {
-  background: #bdc3c7;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.list-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.list-actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.search-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search-icon {
-  position: absolute;
-  left: 12px;
-  color: #7f8c8d;
-  z-index: 1;
-}
-
-.search-input {
-  padding: 10px 16px 10px 40px;
-  border: 2px solid #e1e8ed;
-  border-radius: 8px;
-  font-size: 15px;
-  width: 250px;
-  transition: border-color 0.3s ease;
-  box-sizing: border-box;
-}
-
-.search-input:focus {
-  outline: none;
-  border-color: #3498db;
-  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
-}
-
-.refresh-btn {
-  background-color: #2ecc71;
-  color: white;
-  border: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(46, 204, 113, 0.2);
-}
-
-.refresh-btn:hover {
-  background-color: #27ae60;
-  transform: rotate(90deg);
-}
-
-.loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 20px;
-  color: #7f8c8d;
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid rgba(52, 152, 219, 0.3);
-  border-top: 4px solid #3498db;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 16px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.no-voices {
-  text-align: center;
-  padding: 40px 20px;
-  color: #7f8c8d;
-}
-
-.no-voices-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
-}
-
-.no-voices p {
-  margin: 0;
-  font-size: 16px;
-}
-
-.voices-list-container {
-  margin-top: 20px;
-}
-
-.voice-item {
-  margin-bottom: 20px;
-}
-
-.voice-card {
-  background: linear-gradient(135deg, #ffffff, #f8f9fa);
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  transition: all 0.3s ease;
-  border: 1px solid #e1e8ed;
-  gap: 16px;
-}
-
-.voice-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 12);
-}
-
-.voice-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.voice-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  gap: 12px;
-}
-
-.voice-name {
-  margin: 0;
-  color: #2c3e50;
-  font-size: 18px;
-  font-weight: 600;
-  flex: 1;
-}
-
-.voice-model-tag {
-  background-color: #3498db;
-  color: white;
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 0.86rem;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.voice-info p {
-  margin: 10px 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #34495e;
+.upload-text {
+  resize: vertical;
+  min-height: 76px;
+  max-height: 240px;
+  line-height: 1.55;
 }
 
-.voice-info .label {
-  font-weight: 600;
-  color: #7f8c8d;
-}
-
-.voice-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.voice-uri {
-  font-family: 'Courier New', monospace;
-  font-size: 12px;
-  background-color: #f8f9fa;
-  padding: 6px 10px;
-  border-radius: 6px;
-  color: #7f8c8d;
-  word-break: break-all;
-  overflow-wrap: break-word;
-}
-
-.voice-actions {
-  margin-left: 16px;
-}
-
-.delete-btn {
-  background-color: #e74c3c;
-  color: white;
-  border: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
+.upload-btn {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid rgba(255, 159, 10, 0.45);
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-family: inherit;
+  letter-spacing: 0.12em;
   cursor: pointer;
-  font-size: 18px;
+  transition: background 140ms ease, transform 100ms ease-out;
+}
+
+.upload-btn:hover:not(:disabled) {
+  background: rgba(255, 159, 10, 0.26);
+}
+
+.upload-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.upload-btn:disabled {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--ink-4);
+  cursor: wait;
+}
+
+/* ============ 错误 ============ */
+.console-error {
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(231, 76, 60, 0.2);
-}
-
-.delete-btn:hover {
-  background-color: #c0392b;
-  transform: scale(1.1);
-}
-
-.error-message {
-  background-color: #ffeaea;
-  color: #e74c3c;
-  padding: 16px 20px;
-  border-radius: 8px;
-  margin-top: 20px;
-  border-left: 4px solid #e74c3c;
-  box-shadow: 0 2px 4px rgba(231, 76, 60, 0.1);
-}
-
-@media (max-width: 768px) {
-  .voice-manager {
-    padding: 16px;
-  }
-  
-  .header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-  
-  .list-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-  
-  .list-actions {
-    width: 100%;
-  }
-  
-  .search-input {
-    width: 100%;
-  }
-  
-  .voices-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .voice-header {
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .voice-model-tag {
-    align-self: flex-start;
-  }
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--red-soft);
+  color: #ff6b61;
+  font-size: 0.88rem;
 }
 </style>
