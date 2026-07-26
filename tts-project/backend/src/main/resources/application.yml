@@ -53,7 +53,7 @@ management:
 logging:
   level:
     root: INFO
-    com.example.tts: INFO
+    io.github.d1nooo.tts: INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
@@ -64,9 +64,15 @@ tts:
     secret: ${TTS_WEB_SECRET:}
   api:
     base-url: ${TTS_API_BASE_URL:https://api.siliconflow.cn/v1}
-    auth-token: #{systemProperties['TTS_API_AUTH_TOKEN']}
+    auth-token: ${TTS_API_AUTH_TOKEN:}
     version: v1
     default-model: FunAudioLLM/CosyVoice2-0.5B
+  # Azure Speech compatible endpoints (/cognitiveservices/v1, /sts/v1.0/issueToken)
+  azure:
+    # Voice used when the SSML <voice name> cannot be resolved to a known voice
+    default-voice: ${TTS_AZURE_DEFAULT_VOICE:FunAudioLLM/CosyVoice2-0.5B:alex}
+    # Lifetime of tokens issued by /sts/v1.0/issueToken, in minutes (Azure uses 10)
+    token-ttl-minutes: ${TTS_AZURE_TOKEN_TTL_MINUTES:10}
   http-client:
     connect-timeout: 30
     read-timeout: 60
