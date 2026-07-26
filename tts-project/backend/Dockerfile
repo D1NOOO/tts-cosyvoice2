@@ -45,8 +45,7 @@ COPY --from=builder /app/target/*.jar app.jar
 # Change ownership to non-root user
 RUN chown spring:spring app.jar
 
-# Install wget for health check
-RUN apt-get update && apt-get install -y wget && rm -rf /var/lib/apt/lists/*
+# Note: wget for the health check is already included in the base image.
 
 # Switch to non-root user
 USER spring:spring

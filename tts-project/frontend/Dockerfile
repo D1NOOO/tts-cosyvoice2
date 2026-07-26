@@ -1,5 +1,5 @@
 # Build stage
-FROM node:18-alpine AS builder
+FROM node:20-alpine AS builder
 
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
@@ -14,9 +14,12 @@ WORKDIR /app
 # Copy package files for better layer caching
 COPY package*.json ./
 
-# Install dependencies (including devDependencies for build tools like vite)
+# Install dependencies (including devDependencies for build tools like vite).
+# The trailing check guards against npm's "Exit handler never called" bug,
+# which can leave node_modules incomplete while still exiting 0.
 RUN if [ -n "${NPM_REGISTRY}" ]; then npm config set registry "${NPM_REGISTRY}"; fi \
-    && npm ci \
+    && npm ci --no-audit --no-fund \
+    && node_modules/.bin/vite --version \
     && npm cache clean --force
 
 # Copy source code

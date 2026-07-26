@@ -4,10 +4,10 @@ services:
       context: ./tts-project/backend
       dockerfile: Dockerfile
       network: host
-      args:
-        - HTTP_PROXY=${HTTP_PROXY:-}
-        - HTTPS_PROXY=${HTTPS_PROXY:-}
-        - NO_PROXY=${NO_PROXY:-}
+      # Builds are proxy-free by design: Maven uses the Aliyun mirror
+      # (maven/settings.xml). Do NOT forward host HTTP(S)_PROXY here - a
+      # localhost proxy address is unreachable from inside the build
+      # container and silently breaks dependency installation.
     container_name: tts-backend
     ports:
       - "7790:7790"
@@ -43,10 +43,9 @@ services:
       context: ./tts-project/frontend
       dockerfile: Dockerfile
       network: host
+      # npm installs from NPM_REGISTRY (npmmirror by default); host proxy
+      # variables are intentionally not forwarded (see backend note).
       args:
-        - HTTP_PROXY=${HTTP_PROXY:-}
-        - HTTPS_PROXY=${HTTPS_PROXY:-}
-        - NO_PROXY=${NO_PROXY:-}
         - NPM_REGISTRY=${NPM_REGISTRY:-https://registry.npmmirror.com}
     container_name: tts-frontend
     ports:
