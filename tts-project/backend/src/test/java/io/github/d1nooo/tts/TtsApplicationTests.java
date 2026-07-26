@@ -18,11 +18,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Boots the full application context and exercises the HTTP layer
  * (filters, controllers, error handling) through MockMvc.
  *
- * <p>No upstream credentials are configured, so tests only cover paths that
- * do not require a live SiliconFlow call (the voices list falls back to the
- * built-in voices when the upstream is unreachable).
+ * <p>A dummy upstream token satisfies the startup validator (which calls
+ * System.exit when tts.api.auth-token is blank), so the suite runs without
+ * any real credentials. Tests only cover paths that do not require a live
+ * SiliconFlow call (the voices list falls back to the built-in voices when
+ * the upstream is unreachable).
  */
-@SpringBootTest
+@SpringBootTest(properties = "tts.api.auth-token=test-dummy-token")
 @AutoConfigureMockMvc
 class TtsApplicationTests {
 
