@@ -1,15 +1,36 @@
+# Environment / secrets
 .env
-node_modules/
-dist/
+.env.local
+
+# Build output
 target/
+dist/
+build/
+*.class
+
+# Dependencies
+node_modules/
+
+# Logs
 *.log
+logs/
+
+# OS
 .DS_Store
+Thumbs.db
+
+# IDE
 .vscode/
 .idea/
 *.iml
+*.ipr
+*.iws
+
+# Terraform
 .terraform/
 *.tfstate
 *.tfstate.*
 .terraform.lock.hcl
+
+# Claude Code
 .claude/
- 
