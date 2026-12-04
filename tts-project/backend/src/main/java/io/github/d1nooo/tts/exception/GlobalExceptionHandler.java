@@ -1,6 +1,7 @@
 package io.github.d1nooo.tts.exception;
 
 import io.github.d1nooo.tts.dto.ErrorResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -136,8 +137,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
+    @ExceptionHandler(StreamingUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleStreamingUnavailable(StreamingUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ErrorResponse(ex.getMessage(), "server_error", "service_unavailable"));
+    }
+
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
+    public ResponseEntity<ErrorResponse> handleGenericException(Exception ex, HttpServletResponse response) throws Exception {
+        if (response.isCommitted()) {
+            // Once audio has started there is no valid way to append an API error body.
+            throw ex;
+        }
         logger.error("未预期的错误: {}", ex.getMessage(), ex);
 
         ErrorResponse errorResponse = new ErrorResponse(

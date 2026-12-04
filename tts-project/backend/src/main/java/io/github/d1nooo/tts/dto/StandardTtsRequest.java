@@ -47,6 +47,9 @@ public class StandardTtsRequest {
     @JsonProperty("stream")
     private Boolean stream;
 
+    @JsonProperty("stream_format")
+    private String streamFormat;
+
     @JsonProperty("channels")
     @Min(value = 1, message = "channels must be at least 1")
     @Max(value = 2, message = "channels must be at most 2")
@@ -138,6 +141,14 @@ public class StandardTtsRequest {
 
     public void setSampleRate(Integer sampleRate) {
         this.sampleRate = sampleRate;
+    }
+
+    public String getStreamFormat() {
+        return streamFormat;
+    }
+
+    public void setStreamFormat(String streamFormat) {
+        this.streamFormat = streamFormat;
     }
 
     public Boolean getStream() {

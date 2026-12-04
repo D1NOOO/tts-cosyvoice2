@@ -73,6 +73,9 @@ tts:
     default-voice: ${TTS_AZURE_DEFAULT_VOICE:FunAudioLLM/CosyVoice2-0.5B:alex}
     # Lifetime of tokens issued by /sts/v1.0/issueToken, in minutes (Azure uses 10)
     token-ttl-minutes: ${TTS_AZURE_TOKEN_TTL_MINUTES:10}
+  streaming:
+    mp3-enabled: ${TTS_MP3_STREAMING_ENABLED:true}
+    max-concurrent: ${TTS_MP3_MAX_CONCURRENT:8}
   http-client:
     connect-timeout: 30
     read-timeout: 60

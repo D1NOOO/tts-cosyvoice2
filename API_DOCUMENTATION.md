@@ -140,7 +140,7 @@ Generate speech from text (JSON request).
 | voice | String | Yes | - | Voice URI to use |
 | responseFormat | String | No | mp3 | Audio format: mp3, wav, opus, pcm |
 | sampleRate | Integer | No | 44100 | Sample rate in Hz |
-| stream | Boolean | No | true | Enable streaming response |
+| stream | Boolean | No | true | Upstream hint; these legacy routes still return a complete audio file |
 | speed | Double | No | 1.0 | Speech speed (0.5 - 2.0) |
 | gain | Double | No | 0.0 | Volume gain in dB (-10.0 to 10.0) |
 
@@ -176,7 +176,7 @@ Generate speech from text (GET request with query parameters).
 | voice | String | Yes | - | Voice URI to use |
 | responseFormat | String | No | mp3 | Audio format: mp3, wav, opus, pcm |
 | sampleRate | Integer | No | 44100 | Sample rate in Hz |
-| stream | Boolean | No | true | Enable streaming response |
+| stream | Boolean | No | true | Upstream hint; these legacy routes still return a complete audio file |
 | speed | Double | No | 1.0 | Speech speed (0.5 - 2.0) |
 | gain | Double | No | 0.0 | Volume gain in dB (-10.0 to 10.0) |
 
@@ -187,6 +187,29 @@ curl "http://localhost:7790/api/tts/speech?input=Hello%20world&voice=voice://pre
 ```
 
 **Response:** Binary audio data
+
+---
+
+### OpenAI-compatible MP3 streaming
+
+Opt in with `stream_format: "audio"` on `POST /v1/audio/speech`. The response is an
+`audio/mpeg` byte stream, not server-sent events. Its first chunk is forwarded as soon
+as the upstream sends audio. Omit `stream_format` for the original buffered download.
+The legacy `stream` field alone does not enable gateway streaming.
+
+```bash
+curl --fail-with-body --no-buffer http://localhost:8080/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_GATEWAY_TOKEN" \
+  -d '{"model":"FunAudioLLM/CosyVoice2-0.5B","input":"你好！","voice":"FunAudioLLM/CosyVoice2-0.5B:alex","response_format":"mp3","stream_format":"audio"}' \
+  --output speech.mp3
+```
+
+- This version streams MP3 only (32 or 44.1 kHz, 44.1 kHz by default). SSE, other audio formats and `stream: false` with `stream_format: "audio"` return a 400 error. GET and Azure-compatible synthesis retain their existing behavior.
+- Use a streaming HTTP reader for playback or processing before completion; waiting for the full response in the client negates the latency improvement.
+- The bundled Nginx honors the gateway's `X-Accel-Buffering: no` header. Ensure any additional reverse proxy also forwards chunks without buffering.
+- Concurrent MP3 streams are capped per instance (`TTS_MP3_MAX_CONCURRENT`, default 8). Excess requests get a 503. If a stream fails after audio has started, treat the audio as incomplete instead of expecting a JSON error midstream.
+- To roll back the behavior without reverting code, set `TTS_MP3_STREAMING_ENABLED=false` and restart the backend. Explicit stream requests then return 503; buffered downloads continue to work.
 
 ---
 
