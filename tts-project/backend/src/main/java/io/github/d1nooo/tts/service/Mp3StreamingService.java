@@ -4,6 +4,7 @@ import io.github.d1nooo.tts.dto.StandardTtsRequest;
 import io.github.d1nooo.tts.exception.StreamingUnavailableException;
 import io.github.d1nooo.tts.exception.TtsApiException;
 import io.github.d1nooo.tts.provider.SpeechProvider;
+import io.github.d1nooo.tts.provider.SpeechProviderRouter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -16,20 +17,20 @@ import java.util.concurrent.Semaphore;
 @Service
 public class Mp3StreamingService {
     private static final int BUFFER_BYTES = 16 * 1024;
-    private final SpeechProvider provider;
+    private final SpeechProviderRouter providers;
     private final TtsPresetResolver presets;
     private final AudioResponseHeaders audioHeaders;
     private final boolean enabled;
     private final Semaphore slots;
 
-    public Mp3StreamingService(SpeechProvider provider, TtsPresetResolver presets,
+    public Mp3StreamingService(SpeechProviderRouter providers, TtsPresetResolver presets,
                               AudioResponseHeaders audioHeaders,
                               @Value("${tts.streaming.mp3-enabled:true}") boolean enabled,
                               @Value("${tts.streaming.max-concurrent:8}") int maxConcurrent) {
         if (maxConcurrent < 1) {
             throw new IllegalArgumentException("tts.streaming.max-concurrent must be positive");
         }
-        this.provider = provider;
+        this.providers = providers;
         this.presets = presets;
         this.audioHeaders = audioHeaders;
         this.enabled = enabled;
@@ -44,11 +45,8 @@ public class Mp3StreamingService {
         if (Boolean.FALSE.equals(request.getStream())) {
             throw new IllegalArgumentException("stream=false conflicts with stream_format=audio");
         }
-        // Default buffered sampling rates are left unchanged. This branch uses the
-        // upstream's documented MP3 rates, unless a preset supplies one.
-        if (request.getSampleRate() == null && (request.getPreset() == null || request.getPreset().isBlank())) {
-            request.setSampleRate(44100);
-        }
+        SpeechProvider provider = providers.select(request);
+        providers.applyStreamingDefaults(request);
         StandardTtsRequest resolved = presets.resolve(request);
         if (resolved.getResponseFormat() == null) {
             resolved.setResponseFormat("mp3");
@@ -56,9 +54,7 @@ public class Mp3StreamingService {
         if (!"mp3".equalsIgnoreCase(resolved.getResponseFormat())) {
             throw new IllegalArgumentException("stream_format=audio currently supports MP3 only");
         }
-        if (resolved.getSampleRate() != 32000 && resolved.getSampleRate() != 44100) {
-            throw new IllegalArgumentException("MP3 streaming sample_rate must be 32000 or 44100");
-        }
+        providers.validateStreamingRate(resolved);
         if (!enabled) {
             throw new StreamingUnavailableException("MP3 streaming is disabled; omit stream_format to download audio");
         }

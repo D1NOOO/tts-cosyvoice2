@@ -134,7 +134,27 @@ class TtsMp3StreamingTests {
         }
     }
 
+    @Test
+    void disabledAzureAliasDoesNotFallBackToSiliconFlow() throws Exception {
+        JsonNode before = LAST_REQUEST.get();
+        for (String streamFormat : new String[]{null, "audio"}) {
+            HttpURLConnection connection = post("azure-speech", "must-not-forward", "mp3", streamFormat);
+            try {
+                assertEquals(503, connection.getResponseCode());
+                assertEquals("service_unavailable",
+                        JSON.readTree(connection.getErrorStream()).path("error").path("code").asText());
+            } finally {
+                connection.disconnect();
+            }
+        }
+        assertSame(before, LAST_REQUEST.get());
+    }
+
     private HttpURLConnection post(String input, String format, String streamFormat) throws IOException {
+        return post(null, input, format, streamFormat);
+    }
+
+    private HttpURLConnection post(String model, String input, String format, String streamFormat) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) URI.create(
                 "http://127.0.0.1:" + port + "/v1/audio/speech").toURL().openConnection();
         connection.setConnectTimeout(3000);
@@ -144,6 +164,9 @@ class TtsMp3StreamingTests {
         connection.setRequestProperty("Authorization", "Bearer test-client");
         connection.setDoOutput(true);
         var body = JSON.createObjectNode().put("input", input).put("voice", "alex").put("response_format", format);
+        if (model != null) {
+            body.put("model", model);
+        }
         if (streamFormat != null) {
             body.put("stream_format", streamFormat);
         }

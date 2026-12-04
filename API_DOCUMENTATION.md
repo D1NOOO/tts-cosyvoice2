@@ -422,3 +422,34 @@ curl -X POST http://localhost:7790/api/tts/speech \
 ---
 
 For more information, see the [README](README.md) and [troubleshooting guides](DOCKER_DEPLOYMENT.md#troubleshooting).
+
+### Optional Azure Speech upstream
+
+The gateway still defaults to SiliconFlow. To opt in, configure
+`TTS_AZURE_UPSTREAM_ENABLED=true`, `TTS_AZURE_UPSTREAM_REGION` (such as `eastasia`)
+and `TTS_AZURE_UPSTREAM_KEY` on the backend. Keep the key in your deployment
+secrets, not in Git. The existing inbound Azure-compatible endpoints are unchanged.
+
+Use the same authenticated `POST /v1/audio/speech` endpoint. Select Azure with
+`model: "azure-speech"` and use an Azure voice name; there is no provider fallback:
+
+```json
+{
+  "model": "azure-speech",
+  "input": "你好，欢迎使用语音接口。",
+  "voice": "zh-CN-XiaoxiaoNeural",
+  "response_format": "mp3",
+  "stream_format": "audio"
+}
+```
+
+Azure supports mono MP3 (streamed or downloaded) and 16-bit PCM WAV (download
+only) at 16000, 24000 or 48000 Hz; without a preset the default is 24000 Hz.
+Supported speed range is 0.5 to 2. Omit `stream_format` for a buffered download.
+Only `response_format` MP3 supports binary streaming; there is no SSE. The
+`web-mp3` preset remains 44100 Hz and requires an explicit Azure-compatible
+sample rate override when using the Azure alias.
+
+Run with `TTS_AZURE_UPSTREAM_ENABLED=false` (default) to disable the alias
+without changing the SiliconFlow default. Set `TTS_MP3_STREAMING_ENABLED=false`
+to disable explicit streaming across both providers.
