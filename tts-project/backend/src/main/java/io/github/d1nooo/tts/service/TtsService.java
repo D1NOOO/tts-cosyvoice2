@@ -3,6 +3,7 @@ package io.github.d1nooo.tts.service;
 import io.github.d1nooo.tts.dto.*;
 import io.github.d1nooo.tts.exception.TtsApiException;
 import io.github.d1nooo.tts.exception.TtsException;
+import io.github.d1nooo.tts.provider.SpeechProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import okhttp3.*;
@@ -30,11 +31,14 @@ public class TtsService {
     private final OkHttpClient httpClient;
     private final ObjectMapper objectMapper;
     private final TtsPresetResolver presetResolver;
+    private final SpeechProvider speechProvider;
 
-    public TtsService(OkHttpClient httpClient, ObjectMapper objectMapper, TtsPresetResolver presetResolver) {
+    public TtsService(OkHttpClient httpClient, ObjectMapper objectMapper, TtsPresetResolver presetResolver,
+                      SpeechProvider speechProvider) {
         this.httpClient = httpClient;
         this.objectMapper = objectMapper;
         this.presetResolver = presetResolver;
+        this.speechProvider = speechProvider;
     }
 
     /**
@@ -278,45 +282,13 @@ public class TtsService {
             throw new IllegalArgumentException("输入文本不能为空");
         }
 
-        String url = baseUrl + "/audio/speech";
-
-        TtsRequest internalRequest = presetResolver.toInternalRequest(request);
-
-        String jsonBody;
-        try {
-            jsonBody = objectMapper.writeValueAsString(internalRequest);
-        } catch (JsonProcessingException e) {
-            logger.error("序列化TTS请求失败", e);
-            throw new TtsException("序列化TTS请求失败: " + e.getMessage(), e);
-        }
-
-        RequestBody requestBody = RequestBody.create(jsonBody, MediaType.parse("application/json"));
-
-        Request httpRequest = new Request.Builder()
-                .url(url)
-                .post(requestBody)
-                .addHeader("Authorization", "Bearer " + authToken)
-                .addHeader("Content-Type", "application/json")
-                .build();
-
-        try (Response response = httpClient.newCall(httpRequest).execute()) {
-            if (!response.isSuccessful()) {
-                String responseBody = response.body() != null ? response.body().string() : "";
-                logger.error("生成语音失败 - 输入文本: {}, 状态码: {}, 响应: {}",
-                        request.getInput(), response.code(), responseBody);
-                throw new TtsApiException(
-                        "生成语音失败: " + response.message(),
-                        response.code(),
-                        responseBody);
-            }
-
-            byte[] result = response.body() != null ? response.body().bytes() : new byte[0];
-            logger.info("生成语音成功 - 输入文本: {}, 音频大小: {} bytes",
-                    request.getInput(), result.length);
+        try (SpeechProvider.Audio audio = speechProvider.open(presetResolver.toInternalRequest(request))) {
+            byte[] result = audio.input().readAllBytes();
+            logger.info("生成语音成功 - 文本长度: {}, 音频大小: {} bytes",
+                    request.getInput().length(), result.length);
             return result;
         } catch (IOException e) {
-            logger.error("生成语音请求失败 - 输入文本: {}", request.getInput(), e);
-            throw new TtsException("生成语音请求失败: " + e.getMessage(), e);
+            throw new TtsException("生成语音请求失败", e);
         }
     }
 
