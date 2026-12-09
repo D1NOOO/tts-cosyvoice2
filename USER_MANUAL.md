@@ -84,9 +84,11 @@ TTS_WEB_SECRET=
 | `SERVER_PORT` | 否 | 后端端口，默认 `7790`。 |
 | `TTS_API_BASE_URL` | 否 | SiliconFlow API 地址，默认 `https://api.siliconflow.cn/v1`。 |
 | `TTS_API_AUTH_TOKEN` | 是 | 调用 SiliconFlow 的服务端 Token。没有该值后端无法正常工作。 |
-| `TTS_WEB_SECRET` | 否 | 本项目自己的访问密钥。为空时不启用访问保护；非空时调用受保护 API 需要传 Bearer Token 或 `X-API-Key`。 |
+| `TTS_WEB_SECRET` | 否 | 本项目自己的访问密钥。为空时不启用访问保护；非空时调用受保护 API 需要传 Bearer Token 或 `X-API-Key`，网页登录也使用该密钥。 |
 | `NPM_REGISTRY` | 否 | Docker 构建前端时使用的 npm registry，默认 `https://registry.npmmirror.com`。 |
 | `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | 否 | 构建镜像或访问外部服务时的代理配置。 |
+
+后端启动时会自动读取项目根目录的 `.env`（`mvn spring-boot:run`、`java -jar` 均生效），不需要提前导出环境变量；真实系统环境变量的优先级高于 `.env`。
 
 注意：不要把包含真实 Token 的 `.env` 提交到 Git。
 
@@ -270,7 +272,8 @@ FunAudioLLM/CosyVoice2-0.5B
 
 如果 `TTS_WEB_SECRET` 为空：
 
-- 本项目 API 不额外校验调用方身份。
+- 本项目 API 不额外校验调用方身份（本地开发模式）。
+- 网页登录不会放行，而是提示“服务端未配置访问密码”，避免任何密码都能进入的假象。
 
 如果 `TTS_WEB_SECRET` 非空：
 

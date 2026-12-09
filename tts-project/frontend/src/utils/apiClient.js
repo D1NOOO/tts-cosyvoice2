@@ -65,6 +65,11 @@ apiClient.interceptors.response.use(
     if (error.response) {
       const { status, data } = error.response
 
+      // Keep the backend error code so callers can distinguish, e.g.,
+      // "wrong password" from "server has no access password configured".
+      error.apiCode = data?.error?.code
+      error.apiType = data?.error?.type
+
       // Rate limit exceeded
       if (status === 429) {
         error.message = data?.error?.message || 'Rate limit exceeded. Please try again later.'
@@ -103,6 +108,11 @@ apiClient.interceptors.response.use(
 
 // Helper functions for common API operations
 export const api = {
+  // Access control
+  verifyAccessPassword: (password) => apiClient.post('/api/auth/verify', null, {
+    headers: { Authorization: `Bearer ${password}` }
+  }),
+
   // Speech generation
   generateSpeech: (data) => apiClient.post('/api/tts/speech', data, {
     responseType: 'blob'

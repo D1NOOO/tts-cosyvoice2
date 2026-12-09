@@ -59,7 +59,7 @@ import TtsGenerator from './components/TtsGenerator.vue'
 import VoiceManager from './components/VoiceManager.vue'
 import ApiDocs from './components/ApiDocs.vue'
 import { api } from './utils/apiClient'
-import { clearAuthToken, hasAuthToken, setAuthToken } from './utils/auth'
+import { clearAuthToken, getAuthToken, hasAuthToken, setAuthToken } from './utils/auth'
 
 export default {
   name: 'App',
@@ -83,17 +83,22 @@ export default {
 
       isChecking.value = true
       loginError.value = ''
-      setAuthToken(token)
+      clearAuthToken()
 
       try {
-        await api.getModels()
+        await api.verifyAccessPassword(token)
+        setAuthToken(token)
         isAuthenticated.value = true
         password.value = ''
       } catch (error) {
         clearAuthToken()
-        loginError.value = error.type === 'auth'
-          ? 'Password is incorrect.'
-          : 'Unable to verify the password. Check that the backend is running.'
+        if (error.apiCode === 'auth_not_configured') {
+          loginError.value = 'Access control is disabled on the server (TTS_WEB_SECRET is empty). Set it and restart the backend.'
+        } else if (error.type === 'auth') {
+          loginError.value = 'Password is incorrect.'
+        } else {
+          loginError.value = 'Unable to verify the password. Check that the backend is running.'
+        }
       } finally {
         isChecking.value = false
       }
@@ -105,12 +110,13 @@ export default {
     }
 
     onMounted(async () => {
-      if (!hasAuthToken()) {
+      const token = getAuthToken()
+      if (!token) {
         return
       }
 
       try {
-        await api.getModels()
+        await api.verifyAccessPassword(token)
       } catch (error) {
         clearAuthToken()
         isAuthenticated.value = false
