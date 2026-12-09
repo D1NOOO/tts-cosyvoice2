@@ -6,8 +6,12 @@ import io.github.d1nooo.tts.dto.StandardTtsRequest;
 import io.github.d1nooo.tts.dto.VoiceListStandardResponse;
 import io.github.d1nooo.tts.service.AudioResponseHeaders;
 import io.github.d1nooo.tts.service.ProxyAuthService;
+import io.github.d1nooo.tts.service.Mp3StreamingService;
 import io.github.d1nooo.tts.service.TtsService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -26,12 +30,15 @@ public class RootOpenAiController {
     private final TtsService ttsService;
     private final ProxyAuthService proxyAuthService;
     private final AudioResponseHeaders audioResponseHeaders;
+    private final Mp3StreamingService mp3StreamingService;
 
     public RootOpenAiController(TtsService ttsService, ProxyAuthService proxyAuthService,
-                                AudioResponseHeaders audioResponseHeaders) {
+                                AudioResponseHeaders audioResponseHeaders,
+                                Mp3StreamingService mp3StreamingService) {
         this.ttsService = ttsService;
         this.proxyAuthService = proxyAuthService;
         this.audioResponseHeaders = audioResponseHeaders;
+        this.mp3StreamingService = mp3StreamingService;
     }
 
     @GetMapping("/v1/health")
@@ -41,13 +48,19 @@ public class RootOpenAiController {
 
     @RateLimit
     @PostMapping("/v1/audio/speech")
-    public ResponseEntity<byte[]> generateSpeech(@Valid @RequestBody StandardTtsRequest request,
-                                                 HttpServletRequest httpRequest) {
+    public void generateSpeech(@Valid @RequestBody StandardTtsRequest request,
+                               HttpServletRequest httpRequest, HttpServletResponse response) throws IOException {
         proxyAuthService.validate(httpRequest);
+        if (request.getStreamFormat() != null) {
+            mp3StreamingService.write(request, response);
+            return;
+        }
         StandardTtsRequest resolvedRequest = ttsService.resolveStandardRequest(request);
         byte[] audioData = ttsService.generateSpeechStandard(resolvedRequest);
-        HttpHeaders headers = audioResponseHeaders.build(resolvedRequest);
-        return new ResponseEntity<>(audioData, headers, HttpStatus.OK);
+        audioResponseHeaders.build(resolvedRequest)
+                .forEach((name, values) -> values.forEach(value -> response.addHeader(name, value)));
+        response.setContentLength(audioData.length);
+        response.getOutputStream().write(audioData);
     }
 
     @RateLimit
